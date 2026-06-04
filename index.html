@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+<title>Sandwich Game</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+touch-action:none;
+}
+
+body{
+overflow:hidden;
+font-family:tahoma;
+}
+
+#game{
+width:100vw;
+height:100vh;
+position:relative;
+overflow:hidden;
+background-image:url("images/background.jpg");
+background-size:cover;
+background-position:center;
+}
+
+#score{
+position:absolute;
+top:10px;
+left:10px;
+font-size:30px;
+color:white;
+z-index:100;
+text-shadow:2px 2px 5px black;
+}
+
+#highScore{
+position:absolute;
+top:50px;
+left:10px;
+font-size:24px;
+color:gold;
+z-index:100;
+text-shadow:2px 2px 5px black;
+}
+
+#lives{
+position:absolute;
+top:90px;
+left:10px;
+font-size:28px;
+z-index:100;
+}
+
+#player{
+position:absolute;
+bottom:20px;
+left:50%;
+transform:translateX(-50%);
+width:130px;
+z-index:20;
+}
+
+.food{
+position:absolute;
+width:80px;
+pointer-events:none;
+animation:spin 2s linear infinite;
+}
+
+@keyframes spin{
+from{
+transform:rotate(0deg);
+}
+to{
+transform:rotate(360deg);
+}
+}
+
+.plusOne{
+position:absolute;
+font-size:35px;
+font-weight:bold;
+color:yellow;
+pointer-events:none;
+animation:floatUp .8s linear forwards;
+z-index:200;
+}
+
+@keyframes floatUp{
+0%{
+opacity:1;
+transform:translateY(0);
+}
+100%{
+opacity:0;
+transform:translateY(-60px);
+}
+}
+
+#controls{
+position:absolute;
+bottom:20px;
+width:100%;
+display:flex;
+justify-content:space-between;
+padding:0 20px;
+z-index:100;
+}
+
+.btn{
+width:90px;
+height:90px;
+font-size:40px;
+border:none;
+border-radius:50%;
+background:rgba(255,255,255,.4);
+backdrop-filter:blur(4px);
+}
+
+#gameOver{
+display:none;
+position:absolute;
+inset:0;
+background:rgba(0,0,0,.8);
+justify-content:center;
+align-items:center;
+flex-direction:column;
+color:white;
+z-index:300;
+}
+
+#gameOver h1{
+font-size:60px;
+margin-bottom:20px;
+}
+
+#restart{
+padding:15px 30px;
+font-size:24px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+}
+
+</style>
+</head>
+<body>
+
+<div id="game">
+
+<div id="score">امتیاز: 0</div>
+<div id="highScore">🏆 رکورد: 0</div>
+<div id="lives">❤️❤️❤️❤️❤️</div>
+
+<img id="player" src="images/player.png">
+
+<div id="controls">
+<button id="leftBtn" class="btn">◀</button>
+<button id="rightBtn" class="btn">▶</button>
+</div>
+
+<div id="gameOver">
+<h1>Game Over</h1>
+<h2 id="finalScore"></h2>
+<br>
+<button id="restart">شروع دوباره</button>
+</div>
+
+</div>
+
+<script>
+
+const game=document.getElementById("game");
+const player=document.getElementById("player");
+
+const scoreText=document.getElementById("score");
+const highScoreText=document.getElementById("highScore");
+const livesText=document.getElementById("lives");
+
+const gameOver=document.getElementById("gameOver");
+const finalScore=document.getElementById("finalScore");
+
+let score=0;
+let lives=5;
+
+let highScore=
+parseInt(localStorage.getItem("highScore"))||0;
+
+highScoreText.innerHTML=
+"🏆 رکورد: "+highScore;
+
+let playerX=window.innerWidth/2;
+
+let fallSpeed=6;
+
+let gameRunning=true;
+let crazyMode=false;
+
+const keys={};
+
+document.addEventListener("keydown",e=>{
+keys[e.key]=true;
+});
+
+document.addEventListener("keyup",e=>{
+keys[e.key]=false;
+});
+
+const leftBtn=
+document.getElementById("leftBtn");
+
+const rightBtn=
+document.getElementById("rightBtn");
+
+leftBtn.addEventListener("touchstart",()=>{
+keys["ArrowLeft"]=true;
+});
+
+leftBtn.addEventListener("touchend",()=>{
+keys["ArrowLeft"]=false;
+});
+
+rightBtn.addEventListener("touchstart",()=>{
+keys["ArrowRight"]=true;
+});
+
+rightBtn.addEventListener("touchend",()=>{
+keys["ArrowRight"]=false;
+});
+
+function updateLives(){
+
+let hearts="";
+
+for(let i=0;i<lives;i++){
+hearts+="❤️";
+}
+
+livesText.innerHTML=hearts;
+
+}
+
+function showPlusOne(x,y){
+
+const txt=document.createElement("div");
+
+txt.className="plusOne";
+txt.innerHTML="+1";
+
+txt.style.left=x+"px";
+txt.style.top=y+"px";
+
+game.appendChild(txt);
+
+setTimeout(()=>{
+txt.remove();
+},800);
+
+}
+function movePlayer(){
+
+if(keys["ArrowLeft"]){
+playerX-=10;
+}
+
+if(keys["ArrowRight"]){
+playerX+=10;
+}
+
+const maxX=
+window.innerWidth-player.offsetWidth;
+
+if(playerX<0) playerX=0;
+
+if(playerX>maxX)
+playerX=maxX;
+
+player.style.left=playerX+"px";
+
+}
+
+function activateCrazyMode(){
+
+if(crazyMode) return;
+
+crazyMode=true;
+
+game.style.backgroundImage=
+"url('images/crazy_bg.jpg')";
+
+game.style.filter=
+"hue-rotate(180deg) saturate(2)";
+
+setTimeout(()=>{
+
+game.style.backgroundImage=
+"url('images/background.jpg')";
+
+game.style.filter="none";
+
+crazyMode=false;
+
+},3000);
+
+}
+
+function createFood(image,isMacaroni){
+
+if(!gameRunning) return;
+
+const item=document.createElement("img");
+
+item.src=image;
+item.className="food";
+
+item.style.left=
+Math.random()*
+(window.innerWidth-80)+"px";
+
+item.style.top="-100px";
+
+game.appendChild(item);
+
+let y=-100;
+
+const fall=setInterval(()=>{
+
+if(!gameRunning){
+
+clearInterval(fall);
+item.remove();
+return;
+
+}
+
+y+=fallSpeed;
+
+item.style.top=y+"px";
+
+const p=
+player.getBoundingClientRect();
+
+const f=
+item.getBoundingClientRect();
+
+const hit=
+p.left<f.right &&
+p.right>f.left &&
+p.top<f.bottom &&
+p.bottom>f.top;
+
+if(hit){
+
+if(isMacaroni){
+
+activateCrazyMode();
+
+lives--;
+
+updateLives();
+
+if(lives<=0){
+
+if(score>highScore){
+
+localStorage.setItem(
+"highScore",
+score
+);
+
+}
+
+gameRunning=false;
+
+finalScore.innerHTML=
+"امتیاز نهایی: "+score;
+
+gameOver.style.display="flex";
+
+}
+
+}else{
+
+score++;
+
+showPlusOne(
+f.left,
+f.top
+);
+
+scoreText.innerHTML=
+"امتیاز: "+score;
+
+if(score%10===0){
+
+fallSpeed++;
+
+}
+
+if(score>highScore){
+
+highScore=score;
+
+localStorage.setItem(
+"highScore",
+highScore
+);
+
+highScoreText.innerHTML=
+"🏆 رکورد: "+highScore;
+
+}
+
+}
+
+item.remove();
+
+clearInterval(fall);
+
+return;
+
+}
+
+if(y>window.innerHeight){
+
+item.remove();
+
+clearInterval(fall);
+
+if(!isMacaroni){
+
+lives--;
+
+updateLives();
+
+if(lives<=0){
+
+if(score>highScore){
+
+localStorage.setItem(
+"highScore",
+score
+);
+
+}
+
+gameRunning=false;
+
+finalScore.innerHTML=
+"امتیاز نهایی: "+score;
+
+gameOver.style.display="flex";
+
+}
+
+}
+
+}
+
+},20);
+
+}
+
+setInterval(()=>{
+
+createFood(
+"images/sandwich.png",
+false
+);
+
+},1000);
+
+setInterval(()=>{
+
+createFood(
+"images/macaroni.png",
+true
+);
+
+},5000);
+
+function gameLoop(){
+
+if(gameRunning){
+
+movePlayer();
+
+}
+
+requestAnimationFrame(
+gameLoop
+);
+
+}
+
+gameLoop();
+
+document
+.getElementById("restart")
+.addEventListener("click",()=>{
+
+location.reload();
+
+});
+
+</script>
+
+</body>
+</html>
